@@ -1,24 +1,91 @@
 ///|
+fn clamp_color_channel(channel : Int) -> Int {
+  if channel < 0 {
+    0
+  } else if channel > 255 {
+    255
+  } else {
+    channel
+  }
+}
+
+///|
+fn color_from_rgb(r : Int, g : Int, b : Int) -> @srender.Color {
+  {
+    r: clamp_color_channel(r).reinterpret_as_uint(),
+    g: clamp_color_channel(g).reinterpret_as_uint(),
+    b: clamp_color_channel(b).reinterpret_as_uint(),
+    a: 1.0,
+  }
+}
+
+///|
+fn color_from_hex(hex : String) -> @srender.Color {
+  let r = try! @strconv.parse_int(hex[1:3].to_string(), base=16)
+  let g = try! @strconv.parse_int(hex[3:5].to_string(), base=16)
+  let b = try! @strconv.parse_int(hex[5:7].to_string(), base=16)
+  color_from_rgb(r, g, b)
+}
+
+///|
+fn make_rect(x : Double, y : Double, width : Double, height : Double) -> @smath.Rect {
+  {
+    position: @smath.Vec2D(x, y),
+    size: @smath.Vec2D(width, height),
+  }
+}
+
+///|
+fn draw_filled_rect(
+  x : Double,
+  y : Double,
+  width : Double,
+  height : Double,
+  color : @srender.Color
+) -> Unit {
+  @backend.draw_rect({
+    rect: make_rect(x, y, width, height),
+    fill_color: color,
+    stroke_color: None,
+  })
+}
+
+///|
+fn draw_text_line(
+  text : String,
+  x : Double,
+  y : Double,
+  size : Double,
+  color : @srender.Color
+) -> Unit {
+  @backend.draw_text({
+    text,
+    position: @smath.Vec2D(x, y),
+    style: {
+      family: "Arial",
+      size,
+      color,
+      align: @smath.HAlign::Left,
+      baseline: @smath.VAlign::Top,
+    },
+  })
+}
+
+///|
 fn render_3d_system(_delta : Double) -> Unit {
   let rays = cast_all_rays()
   let wall_height = 64.0
   let distance_scale = 1000.0
-  @backend.draw_gradient_rect(
-    x=0,
-    y=0,
-    width=CANVAS_WIDTH,
-    height=CANVAS_HEIGHT / 2,
-    color_start="#2A2A2A",
-    color_end="#1E1E1E",
-  )
-  @backend.draw_gradient_rect(
-    x=0,
-    y=CANVAS_HEIGHT / 2,
-    width=CANVAS_WIDTH,
-    height=CANVAS_HEIGHT / 2,
-    color_start="#2F4F2F",
-    color_end="#1A3A1A",
-  )
+  @backend.draw_gradient_rect({
+    rect: make_rect(0.0, 0.0, CANVAS_WIDTH, CANVAS_HEIGHT / 2.0),
+    color_start: color_from_hex("#2A2A2A"),
+    color_end: color_from_hex("#1E1E1E"),
+  })
+  @backend.draw_gradient_rect({
+    rect: make_rect(0.0, CANVAS_HEIGHT / 2.0, CANVAS_WIDTH, CANVAS_HEIGHT / 2.0),
+    color_start: color_from_hex("#2F4F2F"),
+    color_end: color_from_hex("#1A3A1A"),
+  })
   let strip_width = CANVAS_WIDTH / rays.length().to_double()
   for i, ray in rays {
     let wall_height = wall_height * distance_scale / ray.distance
@@ -63,13 +130,13 @@ fn render_3d_system(_delta : Double) -> Unit {
       final_shading)).to_int()
       let b = (try! (@strconv.parse_int(texture_color[5:7].to_string(), base=16).to_double() *
       final_shading)).to_int()
-      let shaded_color = "rgb(\{r}, \{g}, \{b})"
-      @backend.draw_color_rect(
-        x=strip_x,
-        y=segment_y,
-        width=strip_width + 1,
-        height=segment_height + 1, // Add 1 to avoid gaps
-        color=shaded_color,
+      let shaded_color = color_from_rgb(r, g, b)
+      draw_filled_rect(
+        strip_x,
+        segment_y,
+        strip_width + 1,
+        segment_height + 1, // Add 1 to avoid gaps
+        shaded_color,
       )
     }
   }
@@ -85,12 +152,12 @@ fn render_3d_system(_delta : Double) -> Unit {
       let dot_height = h * 1.3 * distance_scale / distance
       let y_offset = 24.0 * distance_scale / distance
       let dot_top = (CANVAS_HEIGHT - dot_height + y_offset) / 2
-      @backend.draw_color_rect(
-        x=center_x,
-        y=dot_top,
-        width=strip_width + 1,
-        height=dot_height,
-        color="#FFFF00",
+      draw_filled_rect(
+        center_x,
+        dot_top,
+        strip_width + 1,
+        dot_height,
+        color_from_hex("#FFFF00"),
       )
     }
   }
@@ -106,16 +173,13 @@ fn render_3d_system(_delta : Double) -> Unit {
       let ghost_height = h * 1.3 * distance_scale / distance
       let ghost_top = (CANVAS_HEIGHT - ghost_height) / 2
 
-      // Get ghost color
-      let ghost_color = ghosts[ghost_index].color
-
       // Draw ghost as colored rectangle
-      @backend.draw_color_rect(
-        x=center_x - (strip_width + 1) / 2.0,
-        y=ghost_top,
-        width=strip_width + 1,
-        height=ghost_height,
-        color=ghost_color,
+      draw_filled_rect(
+        center_x - (strip_width + 1) / 2.0,
+        ghost_top,
+        strip_width + 1,
+        ghost_height,
+        color_from_hex(ghosts[ghost_index].color),
       )
     }
   }
@@ -135,22 +199,10 @@ fn render_map_system(_delta : Double) -> Unit {
       let cell_y = offset_y + y.to_double() * scale
       if map[y][x] == 1 {
         // Wall
-        @backend.draw_color_rect(
-          x=cell_x,
-          y=cell_y,
-          width=scale,
-          height=scale,
-          color="#8B4513",
-        )
+        draw_filled_rect(cell_x, cell_y, scale, scale, color_from_hex("#8B4513"))
       } else {
         // Empty space
-        @backend.draw_color_rect(
-          x=cell_x,
-          y=cell_y,
-          width=scale,
-          height=scale,
-          color="#333333",
-        )
+        draw_filled_rect(cell_x, cell_y, scale, scale, color_from_hex("#333333"))
       }
     }
   }
@@ -161,12 +213,12 @@ fn render_map_system(_delta : Double) -> Unit {
     if !dot.collected {
       let dot_map_x = offset_x + dot.x / TILE_SIZE * scale - dot_size / 2.0
       let dot_map_y = offset_y + dot.y / TILE_SIZE * scale - dot_size / 2.0
-      @backend.draw_color_rect(
-        x=dot_map_x - 1.0,
-        y=dot_map_y - 1.0,
-        width=dot_size,
-        height=dot_size,
-        color="#FFFF00", // Yellow dots
+      draw_filled_rect(
+        dot_map_x - 1.0,
+        dot_map_y - 1.0,
+        dot_size,
+        dot_size,
+        color_from_hex("#FFFF00"), // Yellow dots
       )
     }
   }
@@ -178,12 +230,12 @@ fn render_map_system(_delta : Double) -> Unit {
   let player_map_y = offset_y +
     player_state.y / TILE_SIZE * scale -
     dot_size / 2.0
-  @backend.draw_color_rect(
-    x=player_map_x - 2.0,
-    y=player_map_y - 2.0,
-    width=dot_size,
-    height=dot_size,
-    color="#00FF00", // Red dot for player
+  draw_filled_rect(
+    player_map_x - 2.0,
+    player_map_y - 2.0,
+    dot_size,
+    dot_size,
+    color_from_hex("#00FF00"), // Red dot for player
   )
 
   // Draw ghosts on minimap
@@ -193,12 +245,12 @@ fn render_map_system(_delta : Double) -> Unit {
   for ghost in ghosts {
     let ghost_map_x = offset_x + ghost.x / TILE_SIZE * scale - dot_size / 2.0
     let ghost_map_y = offset_y + ghost.y / TILE_SIZE * scale - dot_size / 2.0
-    @backend.draw_color_rect(
-      x=ghost_map_x - 1.5,
-      y=ghost_map_y - 1.5,
-      width=dot_size,
-      height=dot_size,
-      color=ghost.color, // Use ghost's color
+    draw_filled_rect(
+      ghost_map_x - 1.5,
+      ghost_map_y - 1.5,
+      dot_size,
+      dot_size,
+      color_from_hex(ghost.color), // Use ghost's color
     )
   }
 }
@@ -207,29 +259,29 @@ fn render_map_system(_delta : Double) -> Unit {
 fn render_ui_system(_delta : Double) -> Unit {
   // Draw level display in top right corner
   let level_text = "Level: \{current_level.val + 1}"
-  @backend.draw_text(
-    text=level_text,
-    x=CANVAS_WIDTH - 140.0,
-    y=40.0,
-    font="36px Arial",
-    color="#FFFFFF",
+  draw_text_line(
+    level_text,
+    CANVAS_WIDTH - 140.0,
+    40.0,
+    36.0,
+    color_from_hex("#FFFFFF"),
   )
 
   // Draw congratulations message when all levels completed
   if completed_all_levels.val {
-    @backend.draw_text(
-      text="CONGRATULATIONS!",
-      x=CANVAS_WIDTH / 2.0 - 170.0,
-      y=30.0,
-      font="32px Arial",
-      color="#00FF00", // Gold color
+    draw_text_line(
+      "CONGRATULATIONS!",
+      CANVAS_WIDTH / 2.0 - 170.0,
+      30.0,
+      32.0,
+      color_from_hex("#00FF00"), // Gold color
     )
-    @backend.draw_text(
-      text="You completed all levels!",
-      x=CANVAS_WIDTH / 2.0 - 120.0,
-      y=70.0,
-      font="20px Arial",
-      color="#00FF00", // Green color
+    draw_text_line(
+      "You completed all levels!",
+      CANVAS_WIDTH / 2.0 - 120.0,
+      70.0,
+      20.0,
+      color_from_hex("#00FF00"), // Green color
     )
   }
 }

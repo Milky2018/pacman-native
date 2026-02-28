@@ -29,7 +29,7 @@ fn is_wall(x : Double, y : Double) -> Bool {
 
 ///|
 // 0 = empty space, 1 = wall, 2 = player spawn point, 3 = fast ghost (red), 4 = normal ghost (orange), 5 = slow ghost (blue)
-let level1 = [
+let level1 : ReadOnlyArray[ReadOnlyArray[Int]] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1],
   [1, 2, 0, 0, 1, 0, 0, 0, 1],
   [1, 0, 1, 0, 0, 5, 1, 0, 1],
@@ -42,7 +42,7 @@ let level1 = [
 ]
 
 ///|
-let level2 = [
+let level2 : ReadOnlyArray[ReadOnlyArray[Int]] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   [1, 2, 0, 0, 0, 1, 0, 0, 0, 0, 1],
   [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
@@ -55,7 +55,7 @@ let level2 = [
 ]
 
 ///|
-let level3 = [
+let level3 : ReadOnlyArray[ReadOnlyArray[Int]] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   [1, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 4, 1],
   [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
@@ -70,7 +70,7 @@ let level3 = [
 ]
 
 ///|
-let level4 = [
+let level4 : ReadOnlyArray[ReadOnlyArray[Int]] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   [1, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 5, 1],
   [1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1],
@@ -102,10 +102,10 @@ let current_level : Ref[Int] = Ref::new(0)
 let completed_all_levels : Ref[Bool] = Ref::new(false)
 
 ///|
-let levels : Array[Level] = [level1, level2, level3, level4]
+let levels : ReadOnlyArray[Level] = [level1, level2, level3, level4]
 
 ///|
-typealias Array[Array[Int]] as Level
+type Level = ReadOnlyArray[ReadOnlyArray[Int]]
 
 ///|
 fn next_level() -> Unit {

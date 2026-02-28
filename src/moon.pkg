@@ -1,0 +1,18 @@
+import {
+  "Milky2018/selene/system",
+  "Milky2018/selene/audio",
+  "Milky2018/selene/backend",
+  "Milky2018/selene/render" @srender,
+  "Milky2018/selene/inputs",
+  "Milky2018/selene/math" @smath,
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/double",
+  "moonbitlang/core/math",
+  "moonbitlang/core/random",
+  "moonbitlang/core/strconv",
+}
+
+options(
+  "is-main": true,
+  overrides: [ "Milky2018/selene_raylib" ],
+)

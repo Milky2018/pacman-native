@@ -2,14 +2,14 @@
   "name": "Milky2018/pacman",
   "version": "0.1.0",
   "deps": {
-    "Milky2018/selene": "0.16.0",
-    "Milky2018/selene-canvas": "0.16.0"
+    "Milky2018/selene": "0.20.0",
+    "Milky2018/selene_raylib": "0.20.0"
   },
   "readme": "README.md",
   "repository": "",
   "license": "Apache-2.0",
-  "keywords": [],
+  "keywords": ["game"],
   "description": "",
   "source": "src",
-  "preferred-target": "js"
+  "preferred-target": "native"
 }
